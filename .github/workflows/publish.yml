@@ -1,0 +1,38 @@
+name: Publish SecureBala 3D
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: infosecurebala-eng/SecureBala
+          ref: 88b394ea9e27c27f92adadfc3f5b331ef9991cae
+          path: base
+      - name: Voices from SecureBala, then the 3D version on top
+        run: |
+          mkdir _site
+          unzip -qo base/securebala_app_v23.zip -d _site
+          for p in $(ls base/securebala_patch*.zip | sort -V); do unzip -qo "$p" -d _site; done
+          unzip -o "$(ls securebala3d*.zip | sort -V | tail -1)" -d _site
+          test -f _site/three.min.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: d
+        uses: actions/deploy-pages@v4
